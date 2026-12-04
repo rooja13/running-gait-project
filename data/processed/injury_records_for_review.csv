@@ -1,0 +1,4 @@
+sub_id,datestring,filename,speed_r,age,Height,Weight,Gender,DominantLeg,InjDefn,InjJoint,InjSide,SpecInjury,InjDuration,InjJoint2,InjSide2,SpecInjury2,Activities,Level,YrsRunning,RaceDistance,RaceTimeHrs,RaceTimeMins,RaceTimeSecs,YrPR,NumRaces,injury_label
+100025,2011-04-27 14:05,20110427T140547.json,2.479908004,48,180.4,92.2,Male,Right,continuing to train in pain,no injury,Right,,,No Injury,Right,,"running, elliptical, weights",Recreational,2.0,Casual Runner (no times),,,,,,1
+100651,2012-11-07 14:19,20121107T141945.json,2.725053251,35,163.0,53.9,Female,Right,2 workouts missed in a row,no injury,Right,,,No Injury,Right,,Running,Competitive,6.0,10k,,,,,,1
+100895,2013-12-12 12:01,20131212T120110.json,2.48787475,30,164.4,61.2,Female,Left,training volume/intensity affected,no injury,Right,,,No Injury,Right,,running; snowboarding; climbing,Recreational,10.0,Casual Runner (no times),,,,,0.0,1
