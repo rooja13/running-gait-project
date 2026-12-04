@@ -1,0 +1,42 @@
+
+# Large datasets and MATLAB files
+*.zip
+*.mat
+*.mlx
+*.h5
+*.hdf5
+
+data/raw/*
+!data/raw/README.txt
+!data/raw/run_data_meta.csv
+
+
+# Python-generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+venv/
+.venv/
+env/
+gait_ml/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# VS Code settings
+.vscode/
+.idea/
+
+# Credentials and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Temporary files
+*.tmp
+*.log
