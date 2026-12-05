@@ -1,0 +1,2 @@
+search_iterations,cross_validation_folds,search_model_fits,search_time_seconds,search_time_minutes,final_refit_time_seconds
+100,5,500,77.85188287502388,1.297531381250398,0.168410062789917
