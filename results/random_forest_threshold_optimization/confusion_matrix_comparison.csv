@@ -1,0 +1,5 @@
+model,threshold_type,threshold,true_negatives,false_positives,false_negatives,true_positives
+All Features,Default,0.5,109,152,102,565
+All Features,Optimized,0.51,117,144,119,548
+Top 20,Default,0.5,123,138,140,527
+Top 20,Optimized,0.5,123,138,140,527
