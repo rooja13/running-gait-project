@@ -1,0 +1,2 @@
+configurations_evaluated,cross_validation_folds,total_cv_fits,grid_search_seconds,best_model_refit_seconds,best_model_mean_cv_fit_seconds,total_execution_seconds,retained_features,nonzero_coefficients,solver_iterations
+350,5,1750,424.4294775829767,0.049089908599853516,0.05801167488098145,426.55131970898947,79,79,52

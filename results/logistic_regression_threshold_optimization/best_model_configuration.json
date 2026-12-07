@@ -1,0 +1,59 @@
+{
+    "model": "Top 50",
+    "configuration": "Top 50 - Default",
+    "requested_features": 50,
+    "retained_features": 50,
+    "classification_threshold": 0.5,
+    "hyperparameters": {
+        "C": 0.01,
+        "class_weight": "balanced",
+        "l1_ratio": 0.0,
+        "solver": "saga",
+        "max_iter": 10000,
+        "random_state": 42,
+        "tol": 0.0001
+    },
+    "selection_metric": "balanced_accuracy",
+    "cross_validation_folds": 5,
+    "random_state": 42,
+    "validation_metrics": {
+        "accuracy": 0.6540947399011915,
+        "balanced_accuracy": 0.6486943617084867,
+        "precision": 0.8235838534028463,
+        "sensitivity": 0.661104253170239,
+        "specificity": 0.6362844702467344,
+        "f1": 0.7331256552319532,
+        "roc_auc": 0.684702815896401,
+        "average_precision": 0.8285664186448549
+    },
+    "training_metrics": {
+        "accuracy": 0.6883132053705202,
+        "balanced_accuracy": 0.6875584347597228,
+        "precision": 0.8485731259564007,
+        "sensitivity": 0.6892777086802847,
+        "specificity": 0.6858391608391609,
+        "f1": 0.7606040290964913,
+        "roc_auc": 0.7506805338879915,
+        "average_precision": 0.8731864614112151
+    },
+    "validation_standard_deviations": {
+        "accuracy": 0.029716506303274118,
+        "balanced_accuracy": 0.04189410933587841,
+        "precision": 0.03365963360827736,
+        "sensitivity": 0.023842808597626757,
+        "specificity": 0.0762853179842132,
+        "f1": 0.023076933702187503,
+        "roc_auc": 0.05464088169278945,
+        "average_precision": 0.030217343199357087
+    },
+    "generalization_gaps": {
+        "accuracy": 0.03421846546932872,
+        "balanced_accuracy": 0.03886407305123607,
+        "precision": 0.02498927255355432,
+        "sensitivity": 0.028173455510045686,
+        "specificity": 0.049554690592426454,
+        "f1": 0.027478373864538108,
+        "roc_auc": 0.06597771799159047,
+        "average_precision": 0.044620042766360224
+    }
+}

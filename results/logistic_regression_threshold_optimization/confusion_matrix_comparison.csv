@@ -1,0 +1,5 @@
+configuration,threshold,true_negatives,false_positives,false_negatives,true_positives,pooled_balanced_accuracy
+All Features - Default,0.5,164,97,224,443,0.6462602032317175
+All Features - Optimized,0.49,157,104,206,461,0.6463434949192071
+Top 50 - Default,0.5,166,95,226,441,0.648592370481426
+Top 50 - Optimized,0.5,166,95,226,441,0.648592370481426
