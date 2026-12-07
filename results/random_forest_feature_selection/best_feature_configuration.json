@@ -1,0 +1,24 @@
+{
+    "experiment": "All Features",
+    "requested_features": null,
+    "final_retained_features": 79,
+    "feature_selection_method": "none",
+    "primary_metric": "balanced_accuracy",
+    "validation_balanced_accuracy": 0.6324111855033463,
+    "validation_roc_auc": 0.6638336263182488,
+    "classifier_hyperparameters": {
+        "n_estimators": 100,
+        "min_samples_split": 40,
+        "min_samples_leaf": 2,
+        "max_samples": 0.6,
+        "max_features": "sqrt",
+        "max_depth": 6,
+        "criterion": "gini",
+        "class_weight": "balanced_subsample",
+        "bootstrap": true,
+        "random_state": 42,
+        "n_jobs": 1
+    },
+    "random_state": 42,
+    "cross_validation_folds": 5
+}

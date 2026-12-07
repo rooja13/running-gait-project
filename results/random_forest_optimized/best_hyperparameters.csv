@@ -1,0 +1,9 @@
+hyperparameter,optimized_value
+n_estimators,100
+min_samples_split,40
+min_samples_leaf,2
+max_samples,0.6
+max_features,sqrt
+max_depth,6
+criterion,gini
+class_weight,balanced_subsample
