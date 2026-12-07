@@ -1,0 +1,2 @@
+configurations_evaluated,cross_validation_folds,total_cv_pipelines,total_experiment_seconds,final_model_fit_seconds,total_execution_seconds,selected_features,final_solver_iterations
+6,5,30,2.1213289569714107,0.04780866700457409,4.846292709000409,50,49

@@ -1,0 +1,4 @@
+parameter,value
+C,0.01
+class_weight,balanced
+l1_ratio,0.0

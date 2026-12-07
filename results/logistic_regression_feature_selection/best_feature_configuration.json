@@ -1,0 +1,24 @@
+{
+    "experiment": "Top 50",
+    "requested_features": 50,
+    "retained_features": 50,
+    "validation_balanced_accuracy": 0.6486943617084867,
+    "validation_roc_auc": 0.684702815896401,
+    "validation_sensitivity": 0.661104253170239,
+    "validation_specificity": 0.6362844702467344,
+    "generalization_gap": 0.03886407305123607,
+    "hyperparameters": {
+        "C": 0.01,
+        "class_weight": "balanced",
+        "l1_ratio": 0.0,
+        "solver": "saga",
+        "max_iter": 10000,
+        "random_state": 42,
+        "tol": 0.0001
+    },
+    "best_reduced_configuration": {
+        "experiment": "Top 50",
+        "requested_features": 50,
+        "validation_balanced_accuracy": 0.6486943617084867
+    }
+}
