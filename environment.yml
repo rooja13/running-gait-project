@@ -10,3 +10,4 @@ dependencies:
   - seaborn
   - scikit-learn
   - h5py
+  - streamlit
