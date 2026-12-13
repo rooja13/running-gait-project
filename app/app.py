@@ -1,4 +1,5 @@
 from pathlib import Path
+import __main__
 
 import joblib
 import numpy as np
@@ -13,7 +14,11 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
+from models.duplicate_feature_remover import DuplicateFeatureRemover
 
+
+# Final-model bundles were serialized by training scripts run as __main__.
+__main__.DuplicateFeatureRemover = DuplicateFeatureRemover
 
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED_DIR = ROOT / "data" / "processed"
@@ -21,20 +26,39 @@ TRAIN_PATH = PROCESSED_DIR / "train_dataset.csv"
 TEST_PATH = PROCESSED_DIR / "test_dataset.csv"
 FEATURES_PATH = PROCESSED_DIR / "feature_columns.csv"
 QDA_MODEL_PATH = ROOT / "results" / "qda_pipeline.joblib"
+LOGISTIC_REGRESSION_MODEL_PATH = (
+    ROOT
+    / "results"
+    / "logistic_regression_final"
+    / "final_logistic_regression_model.joblib"
+)
+RANDOM_FOREST_MODEL_PATH = (
+    ROOT
+    / "results"
+    / "random_forest_final"
+    / "final_random_forest_model.joblib"
+)
 
 TARGET_COLUMN = "injury_label"
 INJURY_LABEL = 1
 
-# Add future fitted sklearn pipelines here. Each pipeline should accept the same
-# ordered gait-feature columns and implement predict() and predict_proba().
 MODEL_CONFIGS = [
     {
         "key": "qda",
         "name": "Quadratic Discriminant Analysis (QDA)",
         "path": QDA_MODEL_PATH,
     },
+    {
+        "key": "logistic_regression",
+        "name": "Logistic Regression",
+        "path": LOGISTIC_REGRESSION_MODEL_PATH,
+    },
+    {
+        "key": "random_forest",
+        "name": "Random Forest",
+        "path": RANDOM_FOREST_MODEL_PATH,
+    },
 ]
-FUTURE_MODEL_SLOTS = ["Additional model 1", "Additional model 2"]
 
 # These simple controls change paired left/right features. The remaining
 # measurements stay at the selected preloaded example's values.
@@ -113,30 +137,70 @@ def load_project_data():
     return X_train, y_train.astype(int), X_test, y_test.astype(int), feature_columns
 
 
-@st.cache_resource(show_spinner="Loading the fitted QDA pipeline...")
+@st.cache_resource(show_spinner="Loading fitted model...")
 def load_pipeline(path: str):
-    """Load a fitted sklearn pipeline once and reuse it across reruns."""
+    """Load a fitted pipeline or a pipeline bundle once and reuse it."""
     return joblib.load(path)
+
+
+def get_model_pipeline(model_artifact):
+    """Get the estimator from either a plain pipeline or a saved model bundle."""
+    if isinstance(model_artifact, dict):
+        pipeline = model_artifact.get("pipeline")
+        if pipeline is None:
+            raise ValueError("The saved model bundle does not contain a pipeline.")
+        return pipeline
+    return model_artifact
+
+
+def get_model_threshold(model_artifact) -> float | None:
+    """Read an optional decision threshold saved with a fitted model."""
+    if not isinstance(model_artifact, dict):
+        return None
+
+    if "classification_threshold" not in model_artifact:
+        raise ValueError("The saved model bundle does not contain a threshold.")
+    threshold = float(model_artifact["classification_threshold"])
+    if not 0 <= threshold <= 1:
+        raise ValueError("The saved model threshold must be between 0 and 1.")
+    return threshold
 
 
 def get_injury_probability(model, features: pd.DataFrame) -> float:
     """Read the probability for class 1 without assuming class-column order."""
-    classes = np.asarray(model.classes_)
+    pipeline = get_model_pipeline(model)
+    classes = np.asarray(pipeline.classes_)
     injury_columns = np.flatnonzero(classes == INJURY_LABEL)
     if len(injury_columns) != 1:
         raise ValueError("The fitted model must include injury class 1.")
-    return float(model.predict_proba(features)[0, injury_columns[0]])
+    return float(pipeline.predict_proba(features)[0, injury_columns[0]])
+
+
+def get_model_prediction(model, features: pd.DataFrame) -> tuple[int, float]:
+    """Return a class prediction and injury probability for one input row."""
+    probability = get_injury_probability(model, features)
+    threshold = get_model_threshold(model)
+    if threshold is not None:
+        return int(probability > threshold), probability
+
+    pipeline = get_model_pipeline(model)
+    return int(pipeline.predict(features)[0]), probability
 
 
 def evaluate_model(model, X_test: pd.DataFrame, y_test: pd.Series) -> dict:
     """Compute comparable held-out metrics for a fitted binary classifier."""
-    predictions = model.predict(X_test)
+    pipeline = get_model_pipeline(model)
+    threshold = get_model_threshold(model)
     injury_columns = np.flatnonzero(
-        np.asarray(model.classes_) == INJURY_LABEL
+        np.asarray(pipeline.classes_) == INJURY_LABEL
     )
     if len(injury_columns) != 1:
         raise ValueError("The fitted model must include injury class 1.")
-    injury_probabilities = model.predict_proba(X_test)[:, injury_columns[0]]
+    injury_probabilities = pipeline.predict_proba(X_test)[:, injury_columns[0]]
+    if threshold is not None:
+        predictions = (injury_probabilities > threshold).astype(int)
+    else:
+        predictions = pipeline.predict(X_test)
     return {
         "Accuracy": accuracy_score(y_test, predictions),
         "Balanced accuracy": balanced_accuracy_score(y_test, predictions),
@@ -242,9 +306,12 @@ def render_prediction_tab(
         predictions = {}
         for config in MODEL_CONFIGS:
             model = models[config["key"]]
+            predicted_class, probability = get_model_prediction(
+                model, edited_features
+            )
             predictions[config["key"]] = {
-                "class": int(model.predict(edited_features)[0]),
-                "probability": get_injury_probability(model, edited_features),
+                "class": predicted_class,
+                "probability": probability,
             }
         st.session_state["last_prediction"] = {
             "sample_index": sample_index,
@@ -254,7 +321,7 @@ def render_prediction_tab(
     result = st.session_state.get("last_prediction")
     if result and result["sample_index"] == sample_index:
         st.subheader("Prediction")
-        cards = st.columns(max(3, len(MODEL_CONFIGS)))
+        cards = st.columns(len(MODEL_CONFIGS))
         for index, config in enumerate(MODEL_CONFIGS):
             prediction = result["models"][config["key"]]
             predicted_name = (
@@ -270,24 +337,10 @@ def render_prediction_tab(
                 )
                 st.progress(prediction["probability"])
 
-        reserved_slots = FUTURE_MODEL_SLOTS[
-            : max(0, 3 - len(MODEL_CONFIGS))
-        ]
-        for index, slot in enumerate(reserved_slots, start=len(MODEL_CONFIGS)):
-            with cards[index]:
-                st.info(
-                    f"{slot} is reserved for a future model pipeline."
-                )
-
-        st.caption(
-            "This probability is the model's output, not a medical diagnosis or "
-            "a clinically validated estimate of injury risk."
-        )
-
     st.divider()
     st.subheader("How the inputs work")
     st.write(
-        f"The QDA pipeline expects {len(feature_columns)} gait features. "
+        f"Each model expects the same {len(feature_columns)} gait features. "
         "To keep the demo manageable, the sliders edit six paired features "
         "while the rest are retained from the selected example."
     )
@@ -303,11 +356,10 @@ def render_comparison_tab(
 ) -> None:
     st.header("Compare models")
     st.write(
-        "Metrics below use the same held-out test set. Only QDA is currently "
-        "connected; the other two slots are intentionally left unfilled."
+        "Metrics below use the same held-out test set. Each model uses its "
+        "saved classification threshold when one is included in its artifact."
     )
 
-    qda_metrics = model_results["qda"]
     metric_names = [
         "Accuracy",
         "Balanced accuracy",
@@ -316,11 +368,6 @@ def render_comparison_tab(
         "F1 (injury)",
         "ROC AUC",
     ]
-    metric_columns = st.columns(3)
-    for column, metric_name in zip(metric_columns * 2, metric_names):
-        with column:
-            st.metric(metric_name, f"{qda_metrics[metric_name]:.3f}")
-
     rows = []
     for config in MODEL_CONFIGS:
         metrics = model_results[config["key"]]
@@ -329,15 +376,6 @@ def render_comparison_tab(
                 "Model": config["name"],
                 "Status": "Ready",
                 **{name: f"{metrics[name]:.3f}" for name in metric_names},
-            }
-        )
-    reserved_slots = FUTURE_MODEL_SLOTS[: max(0, 3 - len(MODEL_CONFIGS))]
-    for slot in reserved_slots:
-        rows.append(
-            {
-                "Model": slot,
-                "Status": "Not connected",
-                **{name: "—" for name in metric_names},
             }
         )
 
@@ -352,24 +390,31 @@ def render_comparison_tab(
         "help reveal performance that plain accuracy can hide when classes are imbalanced."
     )
 
-    chart_columns = st.columns(2)
-    with chart_columns[0]:
-        st.subheader("QDA metric overview")
-        metric_chart = pd.DataFrame(
-            {"QDA": [qda_metrics[name] for name in metric_names]},
-            index=metric_names,
-        )
-        st.bar_chart(metric_chart, y="QDA")
+    st.subheader("Held-out metric overview")
+    metric_chart = pd.DataFrame(
+        {
+            config["name"]: [
+                model_results[config["key"]][name] for name in metric_names
+            ]
+            for config in MODEL_CONFIGS
+        },
+        index=metric_names,
+    )
+    st.bar_chart(metric_chart)
 
-    with chart_columns[1]:
-        st.subheader("QDA confusion matrix")
-        matrix = pd.DataFrame(
-            qda_metrics["confusion_matrix"],
-            index=["Actual: no injury", "Actual: injury"],
-            columns=["Predicted: no injury", "Predicted: injury"],
-        )
-        st.dataframe(matrix, width="stretch")
-        st.caption("Rows are actual classes; columns are model predictions.")
+    st.subheader("Confusion matrices")
+    confusion_columns = st.columns(len(MODEL_CONFIGS))
+    for column, config in zip(confusion_columns, MODEL_CONFIGS):
+        with column:
+            st.write(config["name"])
+            metrics = model_results[config["key"]]
+            matrix = pd.DataFrame(
+                metrics["confusion_matrix"],
+                index=["Actual: no injury", "Actual: injury"],
+                columns=["Predicted: no injury", "Predicted: injury"],
+            )
+            st.dataframe(matrix, width="stretch")
+            st.caption("Rows are actual classes; columns are model predictions.")
 
     st.divider()
     st.subheader("What the data looks like")
@@ -417,26 +462,25 @@ def render_comparison_tab(
 
     st.caption(
         "QDA models each class with its own feature distribution and covariance. "
-        "These results are for a school project and should not guide medical decisions."
     )
 
 
 st.title("Running Gait Injury Prediction")
 st.caption("Explore a preloaded gait example and compare model performance.")
-st.warning(
-    "Educational class-project demo only. This model is not clinically validated "
-    "and must not be used to diagnose or assess an individual's injury risk."
-)
 
 missing_models = [
-    str(config["path"])
+    f"{config['name']}: {config['path']}"
     for config in MODEL_CONFIGS
     if not config["path"].is_file()
 ]
 if missing_models:
-    st.error("The fitted QDA model is missing. Train it with:")
-    st.code("python .\\models\\quadratic_discriminant_analysis.py", language="powershell")
-    st.caption("Expected model artifact: " + ", ".join(missing_models))
+    st.error("One or more fitted model artifacts are missing:")
+    st.write("\n".join(f"- {path}" for path in missing_models))
+    st.caption(
+        "Train QDA with models\\quadratic_discriminant_analysis.py, "
+        "logistic regression with src\\logistic_regression_final.py, and "
+        "random forest with src\\random_forest_final.py."
+    )
     st.stop()
 
 try:
